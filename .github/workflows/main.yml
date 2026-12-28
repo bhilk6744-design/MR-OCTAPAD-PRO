@@ -25,11 +25,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install Android SDK packages
+      - name: Install Android SDK
         run: |
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
           if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager not found"
+            echo "ERROR: sdkmanager not found"
             exit 1
           fi
           yes | "$SDKMANAGER" --licenses || true
@@ -45,12 +45,24 @@ jobs:
         run: |
           WRAPPER=$(find source -type f -name gradlew -print -quit)
           if [ -z "$WRAPPER" ]; then
-            echo "gradlew not found in ZIP"
+            echo "ERROR: gradlew not found"
             exit 1
           fi
           PROJECT_DIR=$(dirname "$WRAPPER")
           echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           chmod +x "$WRAPPER"
+
+      - name: Generate Debug Keystore
+        run: |
+          keytool -genkeypair -noprompt -v \
+            -keystore "${{ steps.project.outputs.dir }}/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Build APK
         run: |
@@ -61,7 +73,7 @@ jobs:
         run: |
           APK=$(find source -type f -path "*/build/outputs/apk/debug/*.apk" -print -quit)
           if [ -z "$APK" ]; then
-            echo "APK not found"
+            echo "ERROR: APK not found"
             exit 1
           fi
           cp "$APK" MR-OCTAPAD-PRO-debug.apk
@@ -71,3 +83,4 @@ jobs:
         with:
           name: MR-OCTAPAD-PRO-APK
           path: MR-OCTAPAD-PRO-debug.apk
+          if-no-files-found: error
