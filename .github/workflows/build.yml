@@ -29,7 +29,6 @@ jobs:
             echo "ERROR: sdkmanager not found"
             exit 1
           fi
-          echo "Using $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" "platform-tools" "platforms;android-37" "build-tools;36.0.0"
 
@@ -47,9 +46,10 @@ jobs:
           chmod +x "$GRADLEW"
 
       - name: Generate Debug Keystore
+        working-directory: ${{ env.PROJECT_DIR }}
         run: |
           keytool -genkeypair -v \
-            -keystore "$PROJECT_DIR/debug.keystore" \
+            -keystore debug.keystore \
             -storepass android \
             -alias androiddebugkey \
             -keypass android \
@@ -57,6 +57,8 @@ jobs:
             -keysize 2048 \
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
+          test -f debug.keystore
+          ls -l debug.keystore
 
       - name: Build APK
         working-directory: ${{ env.PROJECT_DIR }}
